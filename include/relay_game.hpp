@@ -62,4 +62,12 @@ public:
     std::vector<std::string> traceLines() const;
 };
 
+struct MazeStats {
+    int visitedRooms;
+    int passages;
+    int reachableFloor;
+};
+
+std::vector<std::string> carveMaze(std::mt19937& rng, MazeStats& stats);
+
 }

@@ -314,4 +314,48 @@ vector<string> Simulation::traceLines() const {
     return out;
 }
 
+vector<string> carveMaze(mt19937& rng, MazeStats& stats) {
+    vector<string> grid(7, "#######");
+    vector<vector<bool>> visited(7, vector<bool>(7, false));
+    vector<Cell> stack;
+    grid[1][1] = '.';
+    visited[1][1] = true;
+    stack.push_back(Cell{1, 1});
+    stats.visitedRooms = 1;
+    stats.passages = 0;
+    while (!stack.empty()) {
+        Cell cur = stack.back();
+        vector<int> options;
+        for (int d = 0; d < 4; d++) {
+            int r = cur.row + 2 * dr[d];
+            int c = cur.col + 2 * dc[d];
+            if (r >= 1 && c >= 1 && r <= 5 && c <= 5 && !visited[r][c]) options.push_back(d);
+        }
+        if (options.empty()) {
+            stack.pop_back();
+            continue;
+        }
+        int d = options[rng() % options.size()];
+        Cell next{cur.row + 2 * dr[d], cur.col + 2 * dc[d]};
+        grid[cur.row + dr[d]][cur.col + dc[d]] = '.';
+        grid[next.row][next.col] = '.';
+        visited[next.row][next.col] = true;
+        stats.visitedRooms++;
+        stats.passages++;
+        stack.push_back(next);
+    }
+    Level temp;
+    temp.terrain = grid;
+    temp.gate = Cell{-1, -1};
+    vector<vector<Cell>> parent;
+    vector<vector<int>> dist = bfs(temp, Cell{1, 1}, false, parent);
+    stats.reachableFloor = 0;
+    for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < 7; c++) {
+            if (dist[r][c] >= 0) stats.reachableFloor++;
+        }
+    }
+    return grid;
+}
+
 }

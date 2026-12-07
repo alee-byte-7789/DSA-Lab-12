@@ -184,11 +184,31 @@ void checks() {
          << (firstRun == s4.events ? "identical" : "different") << ", " << firstResult << " / " << s4.resultText() << "\n\n";
 }
 
+void task5(unsigned seed) {
+    cout << "~~~ Task 5 ~~~\n";
+    mt19937 rng(seed);
+    MazeStats stats;
+    vector<string> grid = carveMaze(rng, stats);
+    cout << "Seed: " << seed << "\n";
+    for (string line : grid) {
+        for (char ch : line) cout << ch << " ";
+        cout << "\n";
+    }
+    cout << "Visited rooms: " << stats.visitedRooms << " (expected 9)\n";
+    cout << "Carved passages: " << stats.passages << " (expected 8)\n";
+    cout << "Floor reachable by BFS: " << stats.reachableFloor << " (expected 17)\n\n";
+}
+
 int main() {
+    unsigned seed;
+    cout << "Enter seed: ";
+    cin >> seed;
+    cout << "\n";
     task1();
     task2();
     task3();
     task4();
     checks();
+    task5(seed);
     return 0;
 }
