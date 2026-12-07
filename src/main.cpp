@@ -79,6 +79,15 @@ void DrawBoard(const Simulation& sim, const Plans& plans, int selected) {
             DrawText(label.c_str(), boardX + c * tile + 4, boardY + r * tile + 4, 12, BLACK);
         }
     }
+    for (int rb = 0; rb < 3; rb++) {
+        Cell prev = robotStart(level, rb);
+        for (const Plans::Command& cmd : planFor(plans, rb)) {
+            if (!cmd) continue;
+            DrawLine(CenterX(prev, tile), CenterY(prev, tile), CenterX(*cmd, tile), CenterY(*cmd, tile), robotColor[rb]);
+            DrawCircle(CenterX(*cmd, tile), CenterY(*cmd, tile), 5, robotColor[rb]);
+            prev = *cmd;
+        }
+    }
     Cell cart = sim.cart;
     DrawRectangle(boardX + cart.col * tile + tile / 5, boardY + cart.row * tile + tile / 4, tile * 3 / 5, tile / 2, BROWN);
     DrawText("CART", boardX + cart.col * tile + tile / 5 + 4, boardY + cart.row * tile + tile / 4 + 4, 14, WHITE);
@@ -128,6 +137,20 @@ int main() {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             Vector2 m = GetMousePosition();
             seedActive = CheckCollisionPointRec(m, seedBox);
+            int tile = TileSize(level);
+            if (m.x >= boardX && m.y >= boardY && m.x < boardX + levelCols(level) * tile && m.y < boardY + levelRows(level) * tile) {
+                Cell cell{(int)((m.y - boardY) / tile), (int)((m.x - boardX) / tile)};
+                int hit = -1;
+                for (int rb = 0; rb < 3; rb++) {
+                    if (sim.pos[rb] == cell) hit = rb;
+                }
+                if (hit != -1 && hit != selected) {
+                    selected = hit;
+                    message = robotName(hit) + " selected";
+                } else if (selected != -1 && mode == PLANNING) {
+                    appendRoute(level, plans, selected, cell, message);
+                }
+            }
         }
         if (seedActive) {
             int key = GetCharPressed();
@@ -136,6 +159,18 @@ int main() {
                 key = GetCharPressed();
             }
             if (IsKeyPressed(KEY_BACKSPACE) && !seedText.empty()) seedText.pop_back();
+        }
+        if (Clicked(waitBtn) && mode == PLANNING && selected != -1) {
+            appendWait(plans, selected);
+            message = robotName(selected) + " +1 Wait";
+        }
+        if (Clicked(clearBtn) && mode == PLANNING && selected != -1) {
+            clearPlan(plans, selected);
+            message = robotName(selected) + " plan cleared";
+        }
+        if (Clicked(loadBtn) && mode == PLANNING) {
+            plans = generated ? replayPlans : trainingPlan();
+            message = "Plan loaded";
         }
         if (Clicked(fixedBtn)) {
             level = trainingLevel();
@@ -177,6 +212,9 @@ int main() {
         DrawBoard(sim, plans, selected);
         DrawText(message.c_str(), 24, 710, 20, DARKBLUE);
 
+        DrawButton(waitBtn, "Wait");
+        DrawButton(clearBtn, "Clear Plan");
+        DrawButton(loadBtn, "Load Plan");
         DrawButton(fixedBtn, "Fixed Map");
         DrawRectangleRec(seedBox, WHITE);
         DrawRectangleLinesEx(seedBox, 2, seedActive ? BLUE : DARKGRAY);
@@ -186,6 +224,16 @@ int main() {
         string state = string("Gate: ") + (sim.gateOpen ? "OPEN" : "CLOSED") + "   Cart: " + (sim.cartFrozen ? "FROZEN" : "MOVING") +
                        "   Core: " + (sim.hasCore ? "carried" : cellName(level.core));
         DrawText(state.c_str(), px, 330, 18, DARKGRAY);
+
+        DrawText("Orders", px, 366, 22, DARKGRAY);
+        for (int rb = 0; rb < 3; rb++) {
+            int y = 396 + rb * 62;
+            if (rb == selected) DrawRectangle(px - 6, y - 4, 530, 58, Fade(YELLOW, 0.3f));
+            DrawText(robotName(rb).c_str(), px, y, 20, robotColor[rb]);
+            DrawText(planText(plans, rb).c_str(), px + 110, y + 2, 18, DARKGRAY);
+            string next = "Next: " + sim.nextCommand(rb);
+            DrawText(next.c_str(), px, y + 26, 18, GRAY);
+        }
 
         EndDrawing();
     }
