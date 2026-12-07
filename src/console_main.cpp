@@ -5,6 +5,12 @@
 using namespace std;
 using namespace relay;
 
+void printPlans(const Plans& plans) {
+    for (int r = 0; r < 3; r++) {
+        cout << "  " << robotName(r) << ": " << planText(plans, r) << "\n";
+    }
+}
+
 void task1() {
     cout << "~~~ Task 1 ~~~\n";
     Level level = trainingLevel();
@@ -27,7 +33,35 @@ void task1() {
     cout << "Runner -> E3 again: " << msg << " | plan: " << planText(plans, RUNNER) << "\n\n";
 }
 
+void task2() {
+    cout << "~~~ Task 2 ~~~\n";
+    Level level = trainingLevel();
+    Plans plans;
+    string msg;
+    appendRoute(level, plans, ENGINEER, Cell{1, 1}, msg);
+    appendWait(plans, ENGINEER);
+    appendWait(plans, ENGINEER);
+    appendRoute(level, plans, ENGINEER, Cell{1, 0}, msg);
+    appendRoute(level, plans, SCOUT, Cell{3, 1}, msg);
+    appendRoute(level, plans, RUNNER, Cell{2, 4}, msg);
+    cout << "Editable command lists:\n";
+    printPlans(plans);
+    for (int r = 0; r < 3; r++) {
+        cout << "  " << robotName(r) << " endpoint " << cellName(plannedEndpoint(level, plans, r)) << "\n";
+    }
+    Simulation sim;
+    sim.load(level);
+    sim.start(plans);
+    cout << "Queues after start:\n";
+    for (int r = 0; r < 3; r++) {
+        cout << "  " << robotName(r) << " size " << sim.queues[r].size() << ", front " << sim.nextCommand(r) << "\n";
+    }
+    clearPlan(plans, SCOUT);
+    cout << "Clear Scout plan: Scout " << planText(plans, SCOUT) << ", Runner " << planText(plans, RUNNER) << "\n\n";
+}
+
 int main() {
     task1();
+    task2();
     return 0;
 }

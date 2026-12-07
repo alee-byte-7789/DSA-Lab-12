@@ -154,4 +154,60 @@ vector<string> drawLevel(const Level& level) {
     return out;
 }
 
+void appendWait(Plans& plans, int robot) {
+    planFor(plans, robot).push_back(nullopt);
+}
+
+void clearPlan(Plans& plans, int robot) {
+    planFor(plans, robot).clear();
+}
+
+Simulation::Simulation() {
+    load(trainingLevel());
+}
+
+void Simulation::load(const Level& newLevel) {
+    level = newLevel;
+    reset();
+}
+
+void Simulation::reset() {
+    for (int r = 0; r < 3; r++) {
+        pos[r] = robotStart(level, r);
+        queues[r] = queue<Plans::Command>();
+        attempted[r] = "-";
+        status[r] = "Ready";
+        blocked[r] = false;
+    }
+    cart = level.cartParking;
+    cartStatus = "Parked";
+    gateOpen = pos[ENGINEER] == level.plate;
+    cartFrozen = false;
+    hasCore = false;
+    tick = 0;
+    result = ReplayResult::Running;
+    events.clear();
+}
+
+void Simulation::start(const Plans& plans) {
+    reset();
+    for (int r = 0; r < 3; r++) {
+        for (const Plans::Command& c : planFor(plans, r)) queues[r].push(c);
+    }
+}
+
+string Simulation::nextCommand(int robot) const {
+    if (queues[robot].empty()) return "none";
+    if (!queues[robot].front()) return "Wait";
+    return "Move " + cellName(*queues[robot].front());
+}
+
+string Simulation::occupant(Cell cell, int self) const {
+    for (int r = 0; r < 3; r++) {
+        if (r != self && pos[r] == cell) return robotName(r);
+    }
+    if (cart == cell) return "cart";
+    return "";
+}
+
 }

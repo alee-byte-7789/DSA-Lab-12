@@ -29,4 +29,37 @@ Cell plannedEndpoint(const Level& level, const Plans& plans, int robot);
 bool appendRoute(const Level& level, Plans& plans, int robot, Cell goal, std::string& message);
 std::vector<std::string> drawLevel(const Level& level);
 
+void appendWait(Plans& plans, int robot);
+void clearPlan(Plans& plans, int robot);
+
+class Simulation {
+public:
+    Level level;
+    Cell pos[3];
+    Cell cart;
+    std::queue<Plans::Command> queues[3];
+    bool gateOpen;
+    bool cartFrozen;
+    bool hasCore;
+    int tick;
+    ReplayResult result;
+    std::vector<std::string> events;
+    std::string attempted[3];
+    std::string status[3];
+    std::string cartStatus;
+    bool blocked[3];
+    Cell blockedCell[3];
+    std::string blockedReason[3];
+
+    Simulation();
+    void load(const Level& newLevel);
+    void reset();
+    void start(const Plans& plans);
+    std::string nextCommand(int robot) const;
+    std::string occupant(Cell cell, int self) const;
+    ReplayResult stepTick();
+    std::string resultText() const;
+    std::vector<std::string> traceLines() const;
+};
+
 }
