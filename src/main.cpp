@@ -88,6 +88,13 @@ void DrawBoard(const Simulation& sim, const Plans& plans, int selected) {
             prev = *cmd;
         }
     }
+    for (int rb = 0; rb < 3; rb++) {
+        if (!sim.blocked[rb]) continue;
+        Cell b = sim.blockedCell[rb];
+        Rectangle rect = {(float)(boardX + b.col * tile), (float)(boardY + b.row * tile), (float)(tile - 2), (float)(tile - 2)};
+        DrawRectangleLinesEx(rect, 5, RED);
+        DrawText("BLOCKED", rect.x + 4, rect.y + tile - 20, 14, WHITE);
+    }
     Cell cart = sim.cart;
     DrawRectangle(boardX + cart.col * tile + tile / 5, boardY + cart.row * tile + tile / 4, tile * 3 / 5, tile / 2, BROWN);
     DrawText("CART", boardX + cart.col * tile + tile / 5 + 4, boardY + cart.row * tile + tile / 4 + 4, 14, WHITE);
@@ -100,6 +107,12 @@ void DrawBoard(const Simulation& sim, const Plans& plans, int selected) {
         DrawText(robotName(rb).substr(0, 1).c_str(), x - 7, y - 10, 22, WHITE);
         if (rb == RUNNER && sim.hasCore) DrawText("+CORE", x - 20, y + 14, 14, BLACK);
     }
+}
+
+void DoTick(Simulation& sim, Mode& mode) {
+    sim.stepTick();
+    for (string line : sim.traceLines()) cout << line << endl;
+    if (sim.result != ReplayResult::Running) mode = FINISHED;
 }
 
 int main() {
@@ -160,6 +173,24 @@ int main() {
             }
             if (IsKeyPressed(KEY_BACKSPACE) && !seedText.empty()) seedText.pop_back();
         }
+        if (Clicked(runBtn)) {
+            if (mode == PLANNING) sim.start(plans);
+            if (mode == PLANNING || mode == PAUSED) mode = RUNNING;
+        }
+        if (Clicked(pauseBtn) && mode == RUNNING) mode = PAUSED;
+        if (Clicked(stepBtn)) {
+            if (mode == PLANNING) {
+                sim.start(plans);
+                mode = PAUSED;
+            }
+            if (mode == PAUSED) DoTick(sim, mode);
+        }
+        if (Clicked(resetBtn)) {
+            sim.reset();
+            mode = PLANNING;
+            timer = 0;
+            message = "Reset, plans kept";
+        }
         if (Clicked(waitBtn) && mode == PLANNING && selected != -1) {
             appendWait(plans, selected);
             message = robotName(selected) + " +1 Wait";
@@ -205,6 +236,14 @@ int main() {
             selected = -1;
             timer = 0;
         }
+        if (mode == RUNNING) {
+            timer += GetFrameTime();
+            while (timer >= 0.5f && mode == RUNNING) {
+                timer -= 0.5f;
+                DoTick(sim, mode);
+            }
+        }
+
         BeginDrawing();
         ClearBackground(RAYWHITE);
         DrawText("CORE RELAY", 24, 22, 30, DARKGRAY);
@@ -212,6 +251,10 @@ int main() {
         DrawBoard(sim, plans, selected);
         DrawText(message.c_str(), 24, 710, 20, DARKBLUE);
 
+        DrawButton(runBtn, "Run");
+        DrawButton(pauseBtn, "Pause");
+        DrawButton(stepBtn, "Step");
+        DrawButton(resetBtn, "Reset");
         DrawButton(waitBtn, "Wait");
         DrawButton(clearBtn, "Clear Plan");
         DrawButton(loadBtn, "Load Plan");
@@ -221,6 +264,10 @@ int main() {
         DrawText(("Seed: " + seedText).c_str(), seedBox.x + 10, seedBox.y + 11, 18, BLACK);
         DrawButton(genBtn, "Generate");
 
+        string modeName[4] = {"PLANNING", "RUNNING", "PAUSED", "FINISHED"};
+        DrawText(("Tick " + to_string(sim.tick) + " / 12").c_str(), px, 258, 34, BLACK);
+        DrawText(modeName[mode].c_str(), px + 230, 266, 22, DARKGRAY);
+        DrawText(("Outcome: " + sim.resultText()).c_str(), px, 302, 20, sim.result == ReplayResult::Delivered ? DARKGREEN : DARKGRAY);
         string state = string("Gate: ") + (sim.gateOpen ? "OPEN" : "CLOSED") + "   Cart: " + (sim.cartFrozen ? "FROZEN" : "MOVING") +
                        "   Core: " + (sim.hasCore ? "carried" : cellName(level.core));
         DrawText(state.c_str(), px, 330, 18, DARKGRAY);
@@ -232,9 +279,15 @@ int main() {
             DrawText(robotName(rb).c_str(), px, y, 20, robotColor[rb]);
             DrawText(planText(plans, rb).c_str(), px + 110, y + 2, 18, DARKGRAY);
             string next = "Next: " + sim.nextCommand(rb);
-            DrawText(next.c_str(), px, y + 26, 18, GRAY);
+            if (sim.blocked[rb]) next += "   BLOCKED by " + sim.blockedReason[rb];
+            DrawText(next.c_str(), px, y + 26, 18, sim.blocked[rb] ? RED : GRAY);
         }
 
+        DrawText("Recent events", px, 586, 22, DARKGRAY);
+        int first = sim.events.size() > 8 ? sim.events.size() - 8 : 0;
+        for (int i = first; i < sim.events.size(); i++) {
+            DrawText(sim.events[i].c_str(), px, 614 + (i - first) * 20, 16, sim.events[i].find("blocked") != string::npos ? RED : DARKGRAY);
+        }
         EndDrawing();
     }
 
