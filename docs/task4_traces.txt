@@ -1,0 +1,153 @@
+~~~ Task 3-4: Successful plan ~~~
+  Engineer: B2 W W A2
+  Scout: B4
+  Runner: B3 C3 D3 E3
+Tick 1
+  Engineer B2  Move B2  Moves to B2, opens gate
+  Scout    B4  Move B4  Moves to B4, freezes cart at E4
+  Runner   B3  Move B3  Moves to B3
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core on D3 | Running
+Tick 2
+  Engineer B2  Wait     Waits at B2
+  Scout    B4  none     Idle at B4
+  Runner   C3  Move C3  Moves to C3
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core on D3 | Running
+Tick 3
+  Engineer B2  Wait     Waits at B2
+  Scout    B4  none     Idle at B4
+  Runner   D3  Move D3  Moves to D3, collects core
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core carried by Runner | Running
+Tick 4
+  Engineer A2  Move A2  Moves to A2, gate closes
+  Scout    B4  none     Idle at B4
+  Runner   E3  Move E3  Moves to E3, delivers core
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core carried by Runner | DELIVERED on tick 4
+
+~~~ Task 4: Repair, both Engineer waits removed ~~~
+  Engineer: B2 A2
+  Scout: B4
+  Runner: B3 C3 D3 E3
+Prediction: Runner blocked on tick 2, front stays Move C3
+Tick 1
+  Engineer B2  Move B2  Moves to B2, opens gate
+  Scout    B4  Move B4  Moves to B4, freezes cart at E4
+  Runner   B3  Move B3  Moves to B3
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core on D3 | Running
+Tick 2
+  Engineer A2  Move A2  Moves to A2, gate closes
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 3
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 4
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 5
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 6
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 7
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 8
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 9
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 10
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 11
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | Running
+Tick 12
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   B3  Move C3  C3 blocked by closed gate, Move retained
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core on D3 | FAILED after tick 12
+Observed: first blocked tick 2 (closed gate), Runner queue front Move C3
+
+~~~ Task 4: Repair, fewest Engineer waits ~~~
+Engineer waits = 0 -> FAILED after tick 12
+Engineer waits = 1 -> DELIVERED on tick 4
+  Engineer: B2 W A2
+  Scout: B4
+  Runner: B3 C3 D3 E3
+Tick 1
+  Engineer B2  Move B2  Moves to B2, opens gate
+  Scout    B4  Move B4  Moves to B4, freezes cart at E4
+  Runner   B3  Move B3  Moves to B3
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core on D3 | Running
+Tick 2
+  Engineer B2  Wait     Waits at B2
+  Scout    B4  none     Idle at B4
+  Runner   C3  Move C3  Moves to C3
+  Cart     E4  -        Frozen at E4
+  Gate OPEN | Core on D3 | Running
+Tick 3
+  Engineer A2  Move A2  Moves to A2, gate closes
+  Scout    B4  none     Idle at B4
+  Runner   D3  Move D3  Moves to D3, collects core
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core carried by Runner | Running
+Tick 4
+  Engineer A2  none     Idle at A2
+  Scout    B4  none     Idle at B4
+  Runner   E3  Move E3  Moves to E3, delivers core
+  Cart     E4  -        Frozen at E4
+  Gate CLOSED | Core carried by Runner | DELIVERED on tick 4
+
+~~~ Task 4: Additional checks ~~~
+1) Clear Scout plan
+   Expected: cart blocks E3 on tick 4, Runner wins on tick 5
+   Observed: cart blocks E3 on tick 4, DELIVERED on tick 5
+2) Delay Scout by one tick
+   Expected: cart frozen on E3, no delivery by tick 12
+   Observed: cart Frozen at E3, FAILED after tick 12
+3) Append waypoint C2
+   Expected: wall rejected, commands intact
+   Observed: C2 rejected: wall, commands intact
+4) Reset and repeat
+   Expected: same events and outcome
+   Observed: 10 vs 10 events, identical, DELIVERED on tick 4 / DELIVERED on tick 4
+
