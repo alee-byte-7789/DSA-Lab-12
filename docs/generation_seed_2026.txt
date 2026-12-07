@@ -1,0 +1,36 @@
+~~~ Task 5 ~~~
+Seed: 2026
+# # # # # # #
+# . # . . . #
+# . # # # . #
+# . . . # . #
+# # # . # . #
+# . . . . . #
+# # # # # # #
+Visited rooms: 9 (expected 9)
+Carved passages: 8 (expected 8)
+Floor reachable by BFS: 17 (expected 17)
+
+~~~ Task 6 ~~~
+Seed: 2026
+  Attempt 1: accepted, delivery on tick 11
+Accepted attempt: 1
+   A B C D E F G
+1  # # # # # # #
+2  # e # K X . #
+3  # P # # # . #
+4  # r . . # . #
+5  # # # . # . #
+6  # s W . G C #
+7  # # # # # # #
+r Runner B4, G gate E6, C core F6, X exit E2, K parking D2
+e Engineer B2, P plate B3, s Scout B6, W switch C6
+Core reachable with gate blocked: no
+Winning replay plan:
+  Engineer: B3
+  Scout: C6
+  Runner: C4 D4 D5 D6 E6 F6 F5 F4 F3 F2 E2
+Replay result: DELIVERED on tick 11
+Same seed again: identical layout
+Forced rejection: Generation failed after 100 attempts, fixed map loaded
+

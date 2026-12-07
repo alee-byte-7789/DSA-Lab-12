@@ -70,4 +70,17 @@ struct MazeStats {
 
 std::vector<std::string> carveMaze(std::mt19937& rng, MazeStats& stats);
 
+struct Generation {
+    bool success;
+    int attempt;
+    int deliveryTick;
+    MazeStats stats;
+    Level level;
+    Plans plans;
+    std::vector<std::string> log;
+};
+
+Generation generateLevel(unsigned seed, bool forceReject = false);
+bool sameLayout(const Level& a, const Level& b);
+
 }

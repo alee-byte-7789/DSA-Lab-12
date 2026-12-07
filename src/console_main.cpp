@@ -199,6 +199,34 @@ void task5(unsigned seed) {
     cout << "Floor reachable by BFS: " << stats.reachableFloor << " (expected 17)\n\n";
 }
 
+void task6(unsigned seed) {
+    cout << "~~~ Task 6 ~~~\n";
+    cout << "Seed: " << seed << "\n";
+    Generation g = generateLevel(seed);
+    for (string line : g.log) cout << "  " << line << "\n";
+    if (!g.success) {
+        cout << "Generation failed, fixed map loaded\n";
+        return;
+    }
+    cout << "Accepted attempt: " << g.attempt << "\n";
+    for (string line : drawLevel(g.level)) cout << line << "\n";
+    cout << "r Runner " << cellName(g.level.runner) << ", G gate " << cellName(g.level.gate) << ", C core "
+         << cellName(g.level.core) << ", X exit " << cellName(g.level.exit) << ", K parking " << cellName(g.level.cartParking) << "\n";
+    cout << "e Engineer " << cellName(g.level.engineer) << ", P plate " << cellName(g.level.plate) << ", s Scout "
+         << cellName(g.level.scout) << ", W switch " << cellName(g.level.switchTile) << "\n";
+    vector<vector<Cell>> parent;
+    vector<vector<int>> dist = bfs(g.level, g.level.runner, true, parent);
+    cout << "Core reachable with gate blocked: " << (dist[g.level.core.row][g.level.core.col] == -1 ? "no" : "yes") << "\n";
+    cout << "Winning replay plan:\n";
+    printPlans(g.plans);
+    Simulation sim = runTrace(g.level, g.plans, false);
+    cout << "Replay result: " << sim.resultText() << "\n";
+    Generation again = generateLevel(seed);
+    cout << "Same seed again: " << (sameLayout(g.level, again.level) && again.attempt == g.attempt ? "identical layout" : "different layout") << "\n";
+    Generation forced = generateLevel(seed, true);
+    cout << "Forced rejection: " << (forced.success ? "accepted" : forced.log.back()) << "\n\n";
+}
+
 int main() {
     unsigned seed;
     cout << "Enter seed: ";
@@ -210,5 +238,6 @@ int main() {
     task4();
     checks();
     task5(seed);
+    task6(seed);
     return 0;
 }

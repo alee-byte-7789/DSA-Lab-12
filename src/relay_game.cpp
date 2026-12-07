@@ -358,4 +358,116 @@ vector<string> carveMaze(mt19937& rng, MazeStats& stats) {
     return grid;
 }
 
+Generation generateLevel(unsigned seed, bool forceReject) {
+    Generation g;
+    g.success = false;
+    g.level = trainingLevel();
+    mt19937 rng(seed);
+    Simulation trial;
+    ReplayHooks hooks;
+    hooks.start = [&trial](const Level& lv, const Plans& p) {
+        trial.load(lv);
+        trial.start(p);
+    };
+    hooks.step = [&trial]() {
+        return trial.stepTick();
+    };
+    int attempt = 0;
+    while (attempt < 100) {
+        MazeStats stats;
+        Level lv;
+        lv.terrain = carveMaze(rng, stats);
+        lv.gate = Cell{-1, -1};
+        if (stats.visitedRooms != 9 || stats.passages != 8 || stats.reachableFloor != 17) {
+            attempt++;
+            g.log.push_back("Attempt " + to_string(attempt) + ": maze check failed");
+            continue;
+        }
+        int room = rng() % 9;
+        Cell runner{1 + 2 * (room / 3), 1 + 2 * (room % 3)};
+        vector<vector<Cell>> parent;
+        vector<vector<int>> dist = bfs(lv, runner, false, parent);
+        Cell far = runner;
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 7; c++) {
+                if (dist[r][c] > dist[far.row][far.col]) far = Cell{r, c};
+            }
+        }
+        vector<Cell> route;
+        findPath(lv, runner, far, route);
+        route.insert(route.begin(), runner);
+        lv.cartParking = route.back();
+        route.pop_back();
+        int moves = route.size() - 1;
+        if (moves < 4) {
+            attempt++;
+            g.log.push_back("Attempt " + to_string(attempt) + ": route of " + to_string(moves) + " moves rejected");
+            continue;
+        }
+        lv.runner = runner;
+        lv.exit = route.back();
+        lv.gate = route[moves / 2];
+        lv.core = route[moves / 2 + 1];
+        vector<vector<int>> closed = bfs(lv, runner, true, parent);
+        if (closed[lv.core.row][lv.core.col] != -1) {
+            attempt++;
+            g.log.push_back("Attempt " + to_string(attempt) + ": core reachable with gate closed");
+            continue;
+        }
+        vector<Cell> reachable;
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 7; c++) {
+                if (closed[r][c] >= 0) reachable.push_back(Cell{r, c});
+            }
+        }
+        vector<SupportPlacement> placements = supportPlacements(reachable, route);
+        if (placements.empty()) {
+            attempt++;
+            g.log.push_back("Attempt " + to_string(attempt) + ": not enough off-route tiles");
+            continue;
+        }
+        for (SupportPlacement p : placements) {
+            if (attempt >= 100) break;
+            attempt++;
+            if (forceReject) {
+                g.log.push_back("Attempt " + to_string(attempt) + ": forced rejection");
+                continue;
+            }
+            lv.engineer = p.engineer;
+            lv.plate = p.plate;
+            lv.scout = p.scout;
+            lv.switchTile = p.switchTile;
+            Plans direct;
+            vector<Cell> path;
+            if (!findPath(lv, p.engineer, p.plate, path, true)) continue;
+            for (Cell c : path) direct.engineer.push_back(c);
+            if (!findPath(lv, p.scout, p.switchTile, path, true)) continue;
+            for (Cell c : path) direct.scout.push_back(c);
+            for (int i = 1; i < route.size(); i++) direct.runner.push_back(route[i]);
+            optional<WinningReplay> win = validateReplay(lv, direct, hooks);
+            if (!win) {
+                g.log.push_back("Attempt " + to_string(attempt) + ": replay failed");
+                continue;
+            }
+            g.success = true;
+            g.attempt = attempt;
+            g.deliveryTick = win->deliveryTick;
+            g.stats = stats;
+            g.level = lv;
+            g.plans = win->plans;
+            g.log.push_back("Attempt " + to_string(attempt) + ": accepted, delivery on tick " + to_string(win->deliveryTick));
+            return g;
+        }
+    }
+    g.attempt = attempt;
+    g.log.push_back("Generation failed after " + to_string(attempt) + " attempts, fixed map loaded");
+    return g;
+}
+
+bool sameLayout(const Level& a, const Level& b) {
+    return a.terrain == b.terrain && a.engineer == b.engineer && a.scout == b.scout && a.runner == b.runner &&
+           a.plate == b.plate && a.gate == b.gate && a.switchTile == b.switchTile && a.core == b.core &&
+           a.exit == b.exit && a.cartParking == b.cartParking;
+}
+
 }
