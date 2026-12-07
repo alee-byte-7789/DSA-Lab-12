@@ -210,4 +210,108 @@ string Simulation::occupant(Cell cell, int self) const {
     return "";
 }
 
+ReplayResult Simulation::stepTick() {
+    if (result != ReplayResult::Running) return result;
+    tick++;
+    string t = "Tick " + to_string(tick) + " | ";
+    for (int r = 0; r < 3; r++) {
+        blocked[r] = false;
+        string at = cellName(pos[r]);
+        if (queues[r].empty()) {
+            attempted[r] = "none";
+            status[r] = "Idle at " + at;
+            continue;
+        }
+        Plans::Command c = queues[r].front();
+        if (!c) {
+            queues[r].pop();
+            attempted[r] = "Wait";
+            status[r] = "Waits at " + at;
+            events.push_back(t + robotName(r) + " waits at " + at);
+            continue;
+        }
+        Cell to = *c;
+        attempted[r] = "Move " + cellName(to);
+        string reason = "";
+        if (abs(to.row - pos[r].row) + abs(to.col - pos[r].col) != 1) reason = "not adjacent";
+        else if (isWall(level, to)) reason = "wall";
+        else if (to == level.gate && !gateOpen) reason = "closed gate";
+        else reason = occupant(to, r);
+        if (reason != "") {
+            blocked[r] = true;
+            blockedCell[r] = to;
+            blockedReason[r] = reason;
+            status[r] = cellName(to) + " blocked by " + reason + ", Move retained";
+            events.push_back(t + robotName(r) + " at " + at + " | " + cellName(to) + " blocked by " + reason + " | Move retained");
+            continue;
+        }
+        queues[r].pop();
+        pos[r] = to;
+        status[r] = "Moves to " + cellName(to);
+        if (r == ENGINEER) {
+            bool open = pos[ENGINEER] == level.plate;
+            if (open && !gateOpen) status[r] += ", opens gate";
+            if (!open && gateOpen) status[r] += ", gate closes";
+            gateOpen = open;
+        }
+        if (r == SCOUT && to == level.switchTile && !cartFrozen) {
+            cartFrozen = true;
+            status[r] += ", freezes cart at " + cellName(cart);
+        }
+        if (r == RUNNER && to == level.core) {
+            hasCore = true;
+            status[r] += ", collects core";
+        }
+        events.push_back(t + robotName(r) + " " + status[r]);
+        if (r == RUNNER && to == level.exit && hasCore) {
+            status[r] += ", delivers core";
+            cartStatus = (cartFrozen ? "Frozen at " : "At ") + cellName(cart);
+            result = ReplayResult::Delivered;
+            events.push_back(t + "Core delivered, mission won");
+            return result;
+        }
+    }
+    if (cartFrozen) {
+        cartStatus = "Frozen at " + cellName(cart);
+    } else {
+        Cell other = cart == level.cartParking ? level.exit : level.cartParking;
+        string who = occupant(other, -1);
+        if (who == "") {
+            cart = other;
+            cartStatus = "Moves to " + cellName(cart);
+        } else {
+            cartStatus = "Stays at " + cellName(cart) + ", " + cellName(other) + " has " + who;
+        }
+        events.push_back(t + "Cart " + cartStatus);
+    }
+    if (tick >= tickLimit) {
+        result = ReplayResult::Failed;
+        events.push_back(t + "Deadline reached, mission failed");
+    }
+    return result;
+}
+
+string Simulation::resultText() const {
+    if (result == ReplayResult::Delivered) return "DELIVERED on tick " + to_string(tick);
+    if (result == ReplayResult::Failed) return "FAILED after tick " + to_string(tick);
+    return "Running";
+}
+
+string pad(string s, int width) {
+    while (s.size() < width) s += " ";
+    return s;
+}
+
+vector<string> Simulation::traceLines() const {
+    vector<string> out;
+    out.push_back("Tick " + to_string(tick));
+    for (int r = 0; r < 3; r++) {
+        out.push_back("  " + pad(robotName(r), 9) + pad(cellName(pos[r]), 4) + pad(attempted[r], 9) + status[r]);
+    }
+    out.push_back("  " + pad("Cart", 9) + pad(cellName(cart), 4) + pad("-", 9) + cartStatus);
+    string core = hasCore ? "carried by Runner" : "on " + cellName(level.core);
+    out.push_back("  Gate " + string(gateOpen ? "OPEN" : "CLOSED") + " | Core " + core + " | " + resultText());
+    return out;
+}
+
 }

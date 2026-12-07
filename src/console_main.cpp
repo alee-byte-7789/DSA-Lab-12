@@ -11,6 +11,21 @@ void printPlans(const Plans& plans) {
     }
 }
 
+Simulation runTrace(const Level& level, const Plans& plans, bool print) {
+    Simulation sim;
+    sim.load(level);
+    sim.start(plans);
+    while (sim.stepTick() == ReplayResult::Running) {
+        if (print) {
+            for (string line : sim.traceLines()) cout << line << "\n";
+        }
+    }
+    if (print) {
+        for (string line : sim.traceLines()) cout << line << "\n";
+    }
+    return sim;
+}
+
 void task1() {
     cout << "~~~ Task 1 ~~~\n";
     Level level = trainingLevel();
@@ -60,8 +75,18 @@ void task2() {
     cout << "Clear Scout plan: Scout " << planText(plans, SCOUT) << ", Runner " << planText(plans, RUNNER) << "\n\n";
 }
 
+void task3() {
+    Level level = trainingLevel();
+    cout << "~~~ Task 3-4: Successful plan ~~~\n";
+    Plans plans = trainingPlan();
+    printPlans(plans);
+    runTrace(level, plans, true);
+    cout << "\n";
+}
+
 int main() {
     task1();
     task2();
+    task3();
     return 0;
 }
